@@ -11,10 +11,24 @@
 #########################################
 import io
 import copy # to fix bug where fig_qr seems corrupted by fig_qr.getroot()
+import random
 
 import segno
 import svgutils.transform as sg
 import svgwrite ##TODO refactor to use this to replace svgutils if possible
+
+
+FORTUNES = [
+    "Good things take time.",
+    "Today is a good day to ship something small.",
+    "A simple tool is often the best tool.",
+    "Make it work, then make it beautiful.",
+    "One clear step beats ten vague ones.",
+]
+
+
+def fortune_of_the_day():
+    return random.choice(FORTUNES)
 
 class QRFactory:
     def __init__(self, logo=None, to_encode=None, module_color="#000000", background_color="#FFFFFF", scale_factor=10):
@@ -174,7 +188,7 @@ if __name__ == '__main__':
     ##TODO: allow for inputting data via command args instead of hardcoded defaults.
     with open("logo.svg") as fp:
         logo = fp.read()
-    to_encode = "trml.io"
+    to_encode = fortune_of_the_day()
     background_color = "#2F9A41"
     qrcode = QRFactory(logo, to_encode, background_color=background_color)
     with open("qrcode_with_logo.svg", "wb") as fp:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 import unittest
 from xml.etree import ElementTree as ET
+from unittest.mock import patch
 
 import qrfactory
 import test_vars
@@ -15,6 +16,14 @@ class TestQRFactoryMethods(unittest.TestCase):
         qr = qrfactory.QRFactory()
         qr.build_logo(test_vars.logo)
         self.assertEqual(None, qr.output_qr()) # no ouput if only a logo input
+
+    def test_default_fortune_is_plain_text(self):
+        '''Test the default fortune helper returns text, not a URL'''
+        with patch.object(qrfactory.random, 'choice', return_value=qrfactory.FORTUNES[0]):
+            fortune = qrfactory.fortune_of_the_day()
+        self.assertIsInstance(fortune, str)
+        self.assertNotEqual('term.io', fortune)
+        self.assertTrue(fortune.strip())
 
     def test_build_qr(self):
         '''Test output with only qr data'''
