@@ -5,3 +5,5 @@ venv/
 background.svg
 qrcode.svg
 qrcode_with_logo.svg
+/.venv311/
+/.idea/

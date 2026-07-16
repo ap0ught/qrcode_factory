@@ -1,11 +1,15 @@
 #!/usr/bin/env python
-from unittest import TestCase, TestLoader, TextTestRunner
+import unittest
+from xml.etree import ElementTree as ET
 
-
-import test_vars
 import qrfactory
+import test_vars
 
-class TestQRFactoryMethods(TestCase):
+
+class TestQRFactoryMethods(unittest.TestCase):
+    def assertXmlEqual(self, expected, actual):
+        self.assertEqual(ET.canonicalize(expected), ET.canonicalize(actual))
+
     def test_build_logo(self):
         '''Test ouput with only logo data'''
         qr = qrfactory.QRFactory()
@@ -16,27 +20,36 @@ class TestQRFactoryMethods(TestCase):
         '''Test output with only qr data'''
         qr = qrfactory.QRFactory()
         qr.build_qrcode("asdfasdfas", "red", "yellow", 5)
-        breakpoint()
-        self.assertEqual(test_vars.test_qr_full, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_full, qr.output_qr())
+
+    def test_width_height_only_logo(self):
+        '''Test that width/height-only SVGs are accepted as logos'''
+        qr = qrfactory.QRFactory()
+        qr.build_qrcode("asdfasdfas")
+        qr.build_logo(test_vars.width_height_only_logo)
+        output = qr.output_qr()
+        self.assertIsInstance(output, str)
+        self.assertIsNotNone(output)
+        self.assertIn('purple', output)
 
     def test_logo_first(self):
         '''Test with inputting logo first'''
         qr = qrfactory.QRFactory()
         qr.build_logo(test_vars.logo)
         qr.build_qrcode("asdfasdfas")
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
 
     def test_qr_first(self):
         '''Test with inputing qr data first'''
         qr = qrfactory.QRFactory()
         qr.build_qrcode("asdfasdfas")
         qr.build_logo(test_vars.logo)
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
 
     def test_data_on_instantiation(self):
         '''Test with inputing data with instantiation of object'''
         qr = qrfactory.QRFactory(test_vars.logo, "asdfasdfas", "red", "yellow", 5)
-        self.assertEqual(test_vars.test_qr_and_logo_full, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo_full, qr.output_qr())
 
     def test_overwritten_logo(self):
         '''Test Overwritting logo'''
@@ -44,7 +57,7 @@ class TestQRFactoryMethods(TestCase):
         qr.build_logo(test_vars.alt_logo)
         qr.build_qrcode("asdfasdfas")
         qr.build_logo(test_vars.logo)
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
 
     def test_overwritten_qr(self):
         '''Test Overwritting qr data'''
@@ -52,7 +65,7 @@ class TestQRFactoryMethods(TestCase):
         qr.build_qrcode("qwerqwerrweqrqwer")
         qr.build_logo(test_vars.logo)
         qr.build_qrcode("asdfasdfas")
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
 
     def test_multiple_outputs_inputs(self):
         '''Test that multiple outputs and inputs don't change the result'''
@@ -60,19 +73,19 @@ class TestQRFactoryMethods(TestCase):
         qr = qrfactory.QRFactory()
         qr.build_logo(test_vars.logo)
         qr.build_qrcode("asdfasdfas")
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
         qr.build_qrcode("asdfasdfas")
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
         qr.build_logo(test_vars.logo)
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
         qr.build_qrcode("asdfasdfas")
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
         qr.build_logo(test_vars.logo)
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
         qr.build_logo(test_vars.logo)
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
-        self.assertEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
+        self.assertXmlEqual(test_vars.test_qr_and_logo, qr.output_qr())
 
 if __name__ == '__main__':
-    suite = TestLoader().loadTestsFromTestCase(TestQRFactoryMethods)
-    TextTestRunner().run(suite)
+    suite = unittest.TestLoader().loadTestsFromTestCase(TestQRFactoryMethods)
+    unittest.TextTestRunner().run(suite)
