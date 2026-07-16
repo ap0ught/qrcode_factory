@@ -11,10 +11,24 @@
 #########################################
 import io
 import copy # to fix bug where fig_qr seems corrupted by fig_qr.getroot()
+import random
 
 import segno
 import svgutils.transform as sg
 import svgwrite ##TODO refactor to use this to replace svgutils if possible
+
+
+FORTUNES = [
+    "Good things take time.",
+    "Today is a good day to ship something small.",
+    "A simple tool is often the best tool.",
+    "Make it work, then make it beautiful.",
+    "One clear step beats ten vague ones.",
+]
+
+
+def fortune_of_the_day():
+    return random.choice(FORTUNES)
 
 class QRFactory:
     def __init__(self, logo=None, to_encode=None, module_color="#000000", background_color="#FFFFFF", scale_factor=10):
@@ -96,18 +110,30 @@ class QRFactory:
         self.fig_background = sg.fromstring(fig_background.tostring()) # patch data from svgwrite to svgutils
 
     def _svg_size(self, svg):
-        # Look for a hieght and width, and return the larger of the two.
-        if svg.root.get('viewBox'):
-            view = 'viewBox'
-        elif svg.root.get('viewbox'):
-            view = 'viewbox'
-        else:
-            view = False
-        if view:
-            width = float(svg.root.get(view).split()[2])
-            height = float(svg.root.get(view).split()[3])
-        size = max(width, height)
-        return size
+        # Prefer viewBox/viewbox when present because it captures the actual
+        # drawable coordinate system. Fall back to width/height when needed.
+        def _parse_length(value):
+            if value is None:
+                return None
+            value = value.strip()
+            for suffix in ("px", "pt", "pc", "cm", "mm", "in", "em", "rem"):
+                if value.endswith(suffix):
+                    value = value[:-len(suffix)]
+                    break
+            return float(value)
+
+        view_box = svg.root.get('viewBox') or svg.root.get('viewbox')
+        if view_box:
+            parts = view_box.replace(',', ' ').split()
+            if len(parts) >= 4:
+                return max(float(parts[2]), float(parts[3]))
+
+        width = _parse_length(svg.root.get('width'))
+        height = _parse_length(svg.root.get('height'))
+        if width is not None and height is not None:
+            return max(width, height)
+
+        raise ValueError('Unable to determine SVG size from viewBox or width/height')
 
     def _create_plots_qr(self):
         '''Creating qr plot for final SVG'''
@@ -152,7 +178,9 @@ class QRFactory:
             fig.append([self.plot_qr, self.plot_background, self.plot_logo]) # Order Matters. First is lowest z-index.
         except AttributeError as e: # We never got a logo svg, just ouput a qr code.
             fig.append(self.plot_qr) # Just a qr code
-        return fig.to_str() # Can only save to a file or be cast into a string
+
+        output = fig.to_str()
+        return output.decode('utf-8') if isinstance(output, bytes) else output
 
 
 if __name__ == '__main__':
@@ -160,8 +188,10 @@ if __name__ == '__main__':
     ##TODO: allow for inputting data via command args instead of hardcoded defaults.
     with open("logo.svg") as fp:
         logo = fp.read()
-    to_encode = "trml.io"
+    to_encode = fortune_of_the_day()
     background_color = "#2F9A41"
     qrcode = QRFactory(logo, to_encode, background_color=background_color)
     with open("qrcode_with_logo.svg", "wb") as fp:
-        fp.write(qrcode.output_qr())
+        output = qrcode.output_qr()
+        assert output is not None
+        fp.write(output.encode('utf-8'))
